@@ -15,3 +15,27 @@
 3. **Incremental, evolutionary feature delivery**: features graduate through alpha → beta → stable behind feature gates, which takes about 9–12 months.
 4. **Decentralized governance**: SIGs own the work through KEPs, and the Release Team enforces gates and exceptions.
 5. **Maintenance branches**: the 3 most recent minor versions are supported for about 14 months each, with monthly patches.
+
+## B · Check it against the data
+
+The command is in [`data/command.txt`](data/command.txt): `python3 labs/lab1/pr_flow.py kubernetes/kubernetes --days 90 --exclude-bots`. It covers the window 2026-09-04 → 2026-12-03 and produced 3,839 PRs after removing 1 bot PR. The data is in [`prs.csv`](data/prs.csv) and [`metrics.json`](data/metrics.json).
+
+| Throughput (merged PRs/week) | WIP (open PRs, daily) |
+|---|---|
+| ![throughput](data/charts/throughput_weekly.svg) | ![wip](data/charts/wip_daily.svg) |
+
+**Three observations:**
+
+1. **Throughput follows the release train.** The mean is **110.9** merged PRs a week, with a standard deviation of 45.1, so **CV = 0.41**, and a range of 13–188. In the five weeks before Code Freeze (Oct 15 – Nov 12) the mean was **151**. The 1.38 Code Freeze started on 2026-11-17 ([schedule](https://github.com/kubernetes/sig-release/blob/master/releases/release-1.38/README.md)), and throughput then fell to **65** and **13**. The variation is the model's freeze, not noise.
+2. **Time in system is heavy-tailed.** For merged PRs it is **p50 4.7 d, p85 37.3 d, p95 98.9 d**, and the mean of 23.3 d is 5 times the median. Counting every closed PR, p95 is **218.7 d**. **607 of 2,013** departures (30%) were closed without merging.
+3. **WIP is large, growing and old.** The number of open PRs rose from **1,182 to 1,428** (+21%). Their median age is **74.7 d** (p85 198 d). **630** open PRs (44%) are older than 90 days, and **56** are older than a year. Arrivals ran at **25.1/day**, departures at **22.4/day**.
+
+**Little's law, L = λ·W:**
+- L, the average WIP, is **1,305.6**.
+- λ, the departure rate, is **22.37/day**.
+- W, the mean time in system of closed PRs, is **44.58 d**.
+- λ·W = **997.2**, so L/(λ·W) = **1.31**. The law fails by 31%.
+
+**The broken condition is stability, or flow conservation.** The law assumes that arrivals equal departures over the window and that WIP starts and ends at the same level. Here λ_in exceeds λ_out (25.1 vs 22.4 a day), and WIP grew by 246. W is also measured only on PRs that left. The 630 PRs older than 90 days that are still open never enter W, so W is too small.
+
+The release train controls *when* things merge, but it has **no WIP limit**. The queue is drained mainly by triage-bot closures, not by merges.
