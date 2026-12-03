@@ -27,6 +27,8 @@ class TestBots(unittest.TestCase):
         self.assertTrue(pr_flow.is_bot({"login": "dependabot[bot]", "type": "Bot"}))
         self.assertTrue(pr_flow.is_bot({"login": "k8s-infra-cherrypick-robot", "type": "User"}))
         self.assertFalse(pr_flow.is_bot({"login": "alice", "type": "User"}))
+        self.assertTrue(pr_flow.is_bot({"login": "redhat-chai-bot", "type": "User"}))
+        self.assertFalse(pr_flow.is_bot_login("vbottu"))
 
 
 class TestAnalyse(unittest.TestCase):
