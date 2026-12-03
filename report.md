@@ -39,3 +39,33 @@ The command is in [`data/command.txt`](data/command.txt): `python3 labs/lab1/pr_
 **The broken condition is stability, or flow conservation.** The law assumes that arrivals equal departures over the window and that WIP starts and ends at the same level. Here λ_in exceeds λ_out (25.1 vs 22.4 a day), and WIP grew by 246. W is also measured only on PRs that left. The 630 PRs older than 90 days that are still open never enter W, so W is too small.
 
 The release train controls *when* things merge, but it has **no WIP limit**. Old PRs pile up, and 30% of what leaves the queue is abandoned rather than merged.
+
+## C · Choose a model — S1, an insulin dose calculator
+
+**The two top risks:**
+- **R1 · A wrong dose reaches a patient.** A unit mix-up (mg/dL vs mmol/L), a rounding error or an insulin-on-board error can cause hypo- or hyperglycaemia. That is a safety hazard, software class C under IEC 62304.
+- **R2 · The clinical rules are misunderstood.** Correction factor, carb ratio, maximum bolus and target ranges are ambiguous until clinicians validate them. Found late, the error forces rework of verified code.
+
+**The five factors** (Boehm & Turner):
+
+| Factor | S1 | Points to |
+|---|---|---|
+| Criticality | Loss of life is possible | Plan-driven |
+| Dynamism | Low: the dose formula is stable, only the UI changes | Plan-driven |
+| Size | Small team (~5–8), small codebase | Agile |
+| Personnel | Needs domain experts and an independent verifier | Plan-driven |
+| Culture | Regulated: audits, a documented design history | Plan-driven |
+
+**The model: a V-model** following the IEC 62304 lifecycle, with these elements added:
+1. **ISO 14971 hazard analysis** before the requirements. Every hazard becomes a numbered safety requirement.
+2. **Bidirectional traceability**: hazard → requirement → design → test, generated from the repo on every build.
+3. **Short clinician-prototype iterations for the UI and the rules only**, which mitigates R2. The spec is frozen after sign-off.
+4. **Independent verification of the dose module**: 100% branch coverage and boundary tests at the clinical limits, which mitigates R1.
+5. **A verification freeze and a change-control board.** Any change after the freeze re-runs the affected V-level tests.
+
+**Why not the obvious alternative**, Scrum or the release train from part B:
+- A time-box fixes the *date* and flexes the *scope*. An unfinished safety mitigation cannot "slip to the next train", and the date creates pressure exactly at verification time. Kubernetes shows this rush: **151** merges a week just before freeze, against a mean of **111**.
+- Kubernetes can absorb a 30% abandon rate and old WIP. A dose calculator cannot ship half-verified work.
+- Agile's main advantage, adapting to high dynamism, buys little here because dynamism is low. Element 3 keeps agile where it pays: the UI and rule validation.
+
+**The measurable check: escaped dose-logic defects = 0.** These are defects in dose calculation found *after* the verification freeze, in clinical validation or in the field. They are tracked by a `dose-logic` tag in the issue tracker. The release gate also requires **100% of hazard-derived requirements to have a passing test** in the trace matrix. Any escaped defect means the V's left side (requirements and hazards) failed and must be revisited.
