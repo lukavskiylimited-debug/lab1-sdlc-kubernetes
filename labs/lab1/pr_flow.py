@@ -70,15 +70,20 @@ def _get(url: str, token: str) -> tuple[list, str | None]:
     raise RuntimeError("unreachable")
 
 
+def is_bot_login(login: str) -> bool:
+    low = login.lower()
+    return (
+        low.endswith("[bot]")
+        or low.endswith("-bot")
+        or low.endswith("-robot")
+        or low in KNOWN_BOTS
+    )
+
+
 def is_bot(user: dict | None) -> bool:
     if not user:
         return True
-    login = user.get("login", "")
-    return (
-        user.get("type") == "Bot"
-        or login.endswith("[bot]")
-        or login.lower() in KNOWN_BOTS
-    )
+    return user.get("type") == "Bot" or is_bot_login(user.get("login", ""))
 
 
 def _record(pr: dict) -> dict:
@@ -135,7 +140,10 @@ def percentile(values: list[float], p: float) -> float:
 
 def analyse(records: list[dict], end: datetime, days: int, exclude_bots: bool) -> dict:
     start = end - timedelta(days=days)
-    recs = [r for r in records if not (exclude_bots and r["is_bot"])]
+    recs = [
+        r for r in records
+        if not (exclude_bots and (r["is_bot"] or is_bot_login(r["author"])))
+    ]
     for r in recs:
         r["_c"] = parse(r["created_at"])
         r["_x"] = parse(r["closed_at"])
@@ -325,7 +333,7 @@ def write_charts(m: dict, records: list[dict], outdir: Path, repo: str) -> None:
     start, end = parse(m["window"]["start"]), parse(m["window"]["end"])
     tis = []
     for r in records:
-        if m["exclude_bots"] and r["is_bot"]:
+        if m["exclude_bots"] and (r["is_bot"] or is_bot_login(r["author"])):
             continue
         mg = parse(r["merged_at"])
         if mg and start <= mg < end:
