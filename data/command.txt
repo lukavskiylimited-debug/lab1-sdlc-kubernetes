@@ -1,0 +1,5 @@
+# Run on 2026-12-03 (window 2026-09-04T10:50:14Z .. 2026-12-03T10:50:14Z), token from $GITHUB_TOKEN only:
+python3 labs/lab1/pr_flow.py kubernetes/kubernetes --days 90 --exclude-bots
+
+# Metrics recomputed offline after the bot-filter fix (commit 5ab2f10), same window, no API calls:
+python3 labs/lab1/pr_flow.py kubernetes/kubernetes --days 90 --exclude-bots --from-csv data/prs.csv --end 2026-12-03T10:50:14+00:00
